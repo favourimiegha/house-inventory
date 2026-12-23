@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House inventory</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1c1f);--ink:light-dark(#10292d,#e9f4f4);--mute:light-dark(#4b6468,#a3bcbf);--line:light-dark(#cfdddf,#2a4448);--card:light-dark(#eef6f6,#142a2e);
+--teal:light-dark(#0b5f69,#0a4a53);--btn:light-dark(#0b5f69,#7fd3da);--btnink:light-dark(#fff,#06262a);--sun:light-dark(#ffd02e,#5c4700);--sky:light-dark(#bfe6ea,#12454d);--coral:light-dark(#ffa187,#6d2a19);--warn:light-dark(#a92b10,#ffab94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Familjen Grotesk",Figtree,sans-serif;line-height:1.1;margin:0}h1{font-size:clamp(32px,5vw,46px)}h2{font-size:28px}h3{font-size:19px}p{margin:0}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--mute);padding:9px 11px}
+button{cursor:pointer;border:1px solid var(--btn);background:none;color:var(--btn);font-weight:600;padding:8px 15px}button.pri{background:var(--btn);color:var(--btnink)}button.txt{border-color:transparent;padding-inline:9px}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
+.mute{color:var(--mute)}.warn{color:var(--warn);font-weight:600}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:18px}
+.ro .ed,.fam .own{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="fam locked">
+<style>
+header{background:var(--teal);color:#fff}header .wrap{padding-block:26px 0}header p{color:#d5eeee;margin-top:6px}
+#rope{display:block;width:100%;height:112px;margin-top:4px}
+nav{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}nav .wrap{display:flex;overflow-x:auto;gap:4px}
+nav a{flex:none;padding:13px 11px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}nav a[aria-current]{color:var(--ink);border-color:var(--btn)}
+main{padding-block:28px 72px}#msg{padding:12px 16px;background:var(--card);border-radius:8px;margin-bottom:18px}
+</style>
+<header><div class="wrap"><h1>House inventory</h1><p id="sub">Electricity, laundry, Fiber X and everything on the shelf</p><div id="who"><label for="me">I am</label><select id="me"></select><button id="lockbtn">Lock</button></div></div>
+<svg id="rope" viewBox="0 0 1200 112" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+<path d="M-20 14Q300 44 600 24T1220 14" fill="none" stroke="#d5eeee" stroke-width="3"/>
+<g id="cl"></g></svg></header>
+<nav aria-label="Sections"><div class="wrap" id="nav"></div></nav>
+<main class="wrap"><p id="msg" role="status">Loading your records…</p>
+<style>
+.last{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.pan{padding:22px;border-radius:14px;display:flex;flex-direction:column;gap:12px}.pan>button{align-self:start;margin-top:auto;border-color:currentColor;color:var(--ink)}
+.big{font-size:36px;font-weight:700}.sun{background:var(--sun)}.sky{background:var(--sky)}.coral{background:var(--coral)}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px}dt{opacity:.85}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;margin-top:34px}
+ul{list-style:none;margin:12px 0 0;padding:0}li{padding:11px 0;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+</style>
+<section id="home"><div class="last" id="last"></div><div class="two"><div><h2>Needs attention</h2><ul id="alerts"></ul></div><div><h2>This month</h2><div id="mini"></div></div></div></section>
+<style>
+.rec{border-top:1px solid var(--line);padding:15px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}.rec .amt{font-weight:700;font-size:19px;text-align:right}.rec .det{grid-column:1/-1;color:var(--mute);overflow-wrap:anywhere}.rec .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.empty{padding:28px 20px;background:var(--card);border-radius:12px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-bottom:16px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}.shelf .rec{border:0;background:var(--card);border-radius:12px;padding:16px;align-content:start}
+.lvl{grid-column:1/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lvl i{display:block;height:100%;background:var(--btn)}.low .lvl i{background:var(--warn)}
+details{margin-top:28px}summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px}
+.bar{margin-top:12px}.bar div{display:flex;justify-content:space-between;gap:12px}.bar i{display:block;height:14px;border-radius:3px;background:var(--btn);min-width:2px;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips span{background:var(--card);border-radius:8px;padding:4px 4px 4px 13px;display:flex;align-items:center;gap:4px;min-height:44px}.ro .chips span{padding-right:13px}
+.add{display:flex;gap:8px;margin-top:12px;max-width:560px}.add button{flex:none}
+</style>
+<section id="electricity" hidden><div class="head"><h2>Electricity</h2><button class="pri ed" data-act="new" data-k="electricity">Record a purchase</button></div><div id="l-electricity"></div></section>
+<section id="laundry" hidden><div class="head"><h2>Laundry</h2><button class="pri ed own" data-act="new" data-k="laundry">Record a pick-up</button></div><div id="l-laundry"></div></section>
+<section id="fiber" hidden><div class="head"><h2>Fiber X</h2><button class="pri ed own" data-act="new" data-k="fiber">Record a load</button></div><div id="l-fiber"></div></section>
+<section id="household" hidden><div class="head"><h2>Household items</h2><button class="pri ed own" data-act="new" data-k="items">Add an item</button></div>
+<div class="filters"><input id="q" type="search" placeholder="Search item, brand or shop" aria-label="Search items"><select id="ffor" aria-label="Purchased for"></select></div>
+<div id="l-items" class="shelf"></div><details id="hist"><summary id="histsum">Used up</summary><div id="l-used"></div></details></section>
+<section id="shopping" hidden><div class="head"><h2>Shopping list</h2><button data-act="copy">Copy list</button></div><form class="add ed" id="shopadd"><input id="shopname" placeholder="Add something to buy" aria-label="Item to buy" maxlength="80" required><button class="pri">Add</button></form><ul id="l-shopping"></ul></section>
+<section id="spending" hidden><div class="head"><h2>Spending</h2><div style="display:flex;align-items:center;gap:6px"><button data-act="mon" data-d="-1" aria-label="Previous month">←</button><strong id="mon" style="min-width:9.5em;text-align:center"></strong><button data-act="mon" data-d="1" aria-label="Next month">→</button></div></div><div id="spend"></div></section>
+<section id="names-alerts" hidden><h2>Names and alerts</h2><div class="two" style="margin-top:20px"><div><h3>People</h3><div class="chips" id="c-people"></div><form class="add ed own" data-list="people"><input id="addpeople" aria-label="New person" placeholder="Add a person" maxlength="40" required><button>Add</button></form></div>
+<div><h3>Laundry vendors</h3><div class="chips" id="c-vendors"></div><form class="add ed own" data-list="vendors"><input id="addvendors" aria-label="New vendor" placeholder="Add a vendor" maxlength="40" required><button>Add</button></form></div></div>
+<div style="margin-top:34px;max-width:560px"><h3>When to alert</h3><ul id="rules"></ul></div></section>
+</main>
+<style>
+dialog{width:min(620px,calc(100% - 20px));max-height:92dvh;border:0;border-radius:14px;padding:22px;background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:#04181bb0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-block:18px}label{font-weight:600;display:block}label input,label select{font-weight:400;margin-top:4px}.full{grid-column:1/-1}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) 54px 78px 34px;gap:5px;margin-top:8px}.ln button{padding:0}.ln input{padding-inline:8px}
+#err{color:var(--warn);font-weight:600}#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px 8px 18px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);z-index:9}#toast button{color:inherit;border-color:currentColor}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="f"><h2 id="dt"></h2><div class="grid" id="flds"></div><p id="err" role="alert"></p><div class="head" style="margin:12px 0 0"><button type="button" data-act="close">Cancel</button><button class="pri" id="save">Save</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Undo</button></div>
+<datalist id="dl-name"></datalist><datalist id="dl-brand"></datalist><datalist id="dl-store"></datalist><datalist id="dl-cloth"></datalist>
+<style>
+.locked>header,.locked>nav,.locked>main{display:none}body:not(.locked)>#lock{display:none}
+#lock{min-height:100dvh;background:var(--teal);color:#fff;display:grid;place-items:center;padding:20px}#lock form{width:min(400px,100%);display:grid;gap:14px}#lock label{color:#d5eeee}#pw{background:#fff;color:#10292d;border-color:#fff}#lock button{background:#ffd02e;color:#10292d;border:0}#keepl{display:flex;gap:10px;align-items:center;font-weight:400}#keep{width:22px;min-height:22px;height:22px;margin:0;flex:none}#lerr{min-height:1.5em;font-weight:600}
+#who{display:flex;gap:10px;align-items:center;margin-top:12px}#who label{font-weight:600}#me{width:auto;max-width:200px;background:#fff;color:#10292d}#lockbtn{color:#fff;border-color:#fff}
+</style>
+<div id="lock"><form id="lf"><h1>House inventory</h1><label for="pw">Family password<input id="pw" type="password" autocomplete="current-password" required></label><label id="keepl"><input id="keep" type="checkbox"> Remember on this device</label><button id="open">Open</button><p id="lerr" role="alert"></p></form></div>
+<script>window.boot=()=>{
+const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=v=>Number(v)||0;
+const naira=n=>'₦'+num(n).toLocaleString('en-NG',{maximumFractionDigits:2}),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date()),D=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const fmt=s=>s?D(s).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'Not recorded';
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)},days=s=>Math.round((D(today())-D(s))/864e5);
+const ago=s=>{const n=days(s);return n===0?'Today':n===1?'Yesterday':n<0?(n===-1?'Tomorrow':'In '+-n+' days'):n+' days ago'};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s'),who=v=>v||'Not recorded',key=s=>String(s||'').trim().toLowerCase();
+const fam=window.FAM||null;const COL=['electricity','laundry','fiber','items','shopping'],DEF={people:[],vendors:[],elecDays:14,laundryDays:4,fiberDays:30};
+const S={electricity:[],laundry:[],fiber:[],items:[],shopping:[]};let cfg={...DEF},cfgReady=false,ready=new Set,db=null,edit=false,form=null,busy=false,month=null,undoFn=null,tt=0;
+const TABS={home:'Overview',electricity:'Electricity',laundry:'Laundry',fiber:'Fiber X',household:'Household items',shopping:'Shopping list',spending:'Spending','names-alerts':'Names and alerts'};
+$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<a href="#${k}">${v}</a>`).join('');
+const shirt=c=>`<path d="M22 0 0 14l9 17 11-6v45h46V25l11 6 9-17L64 0Q43 14 22 0Z" fill="${c}"/><path d="M52 11v59h14V25l11 6 9-17L64 0q-6 6-12 11Z" fill="#0002"/>`,towel=c=>`<path d="M0 0h62v76H0Z" fill="${c}"/><path d="M0 56h62v7H0Z" fill="#fff9"/><path d="M48 0h14v76H48Z" fill="#0002"/>`,sock=c=>`<path d="M0 0h24v38l20 14q8 14-8 14H22L0 48Z" fill="${c}"/><path d="M0 0h24v9H0Z" fill="#fff9"/>`;
+$('cl').innerHTML=[[60,24,shirt('#ffd02e')],[190,31,towel('#ffa187')],[300,33,sock('#bfe6ea')],[360,33,sock('#bfe6ea')],[450,30,shirt('#fff')],[590,23,towel('#ffd02e')],[690,19,shirt('#ffa187')],[820,16,sock('#fff')],[880,14,sock('#fff')],[965,14,towel('#bfe6ea')],[1070,13,shirt('#ffd02e')]].map(([x,y,s])=>`<g transform="translate(${x} ${y})">${s}</g>`).join('');
+const view=()=>{const v=location.hash.slice(1);return Object.hasOwn(TABS,v)?v:'home'};
+function show(){const v=view();for(const k in TABS)$(k).hidden=k!==v;for(const a of $('nav').children){if(a.hash==='#'+v){a.setAttribute('aria-current','page');const n=$('nav');n.scrollLeft=a.offsetLeft-n.clientWidth/2+a.offsetWidth/2}else a.removeAttribute('aria-current')}}
+const left=i=>Math.max(0,num(i.qty)-num(i.used)),cost=l=>(l.items||[]).reduce((s,x)=>s+num(x.qty)*num(x.price),0),sortD=(a,f='date')=>[...a].sort((x,y)=>String(y[f]||'').localeCompare(String(x[f]||''))||num(y.created)-num(x.created));
+const stock=n=>S.items.filter(i=>key(i.name)===key(n)).reduce((s,i)=>s+left(i),0),clothes=l=>(l.items||[]).map(x=>x.qty+' × '+x.name).join(', ');
+const acts=(k,i,x='')=>`<div class="acts ed">${x}<button class="txt own" data-act="edit" data-k="${k}" data-id="${h(i.id)}">Edit</button><button class="txt own" data-act="del" data-k="${k}" data-id="${h(i.id)}">Delete</button></div>`;
+const rec=(t,a,d,x)=>`<article class="rec"><h3>${t}</h3><div class="amt">${a}</div><div class="det">${d}</div>${x}</article>`,none=t=>`<p class="empty">${t}</p>`,dl=a=>'<dl>'+a.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')+'</dl>';
+function alerts(){const a=[],e=sortD(S.electricity)[0],f=sortD(S.fiber)[0];
+if(e&&days(e.date)>=cfg.elecDays)a.push(['Electricity was last bought '+ago(e.date).toLowerCase()+'. Check the meter.','electricity']);
+if(f?.expires){const n=-days(f.expires);if(n<=3)a.push([n<0?'Fiber X ran out on '+fmt(f.expires):n===0?'Fiber X runs out today':'Fiber X runs out in '+plural(n,'day'),'fiber'])}
+for(const l of S.laundry)if(!l.returned&&l.given&&days(l.given)>=cfg.laundryDays)a.push([(l.vendor||'The vendor')+' has had laundry for '+plural(days(l.given),'day'),'laundry']);
+const seen=new Set;for(const i of S.items){const k=key(i.name);if(seen.has(k))continue;seen.add(k);const n=stock(i.name),t=Math.max(...S.items.filter(x=>key(x.name)===k&&left(x)).map(x=>num(x.lowAt)));if(n>0&&n<=t)a.push([i.name+' is running low: '+n+' left','household',i.name])}
+if(S.shopping.length)a.push([plural(S.shopping.length,'thing')+' to buy','shopping']);return a}
+function spend(m){const c={Electricity:0,Laundry:0,'Fiber X':0,'Household items':0},p={},add=(k,d,n,w)=>{if(String(d).slice(0,7)===m&&n){c[k]+=n;p[who(w)]=(p[who(w)]||0)+n}};
+S.electricity.forEach(x=>add('Electricity',x.date,num(x.amount),x.paidBy));S.fiber.forEach(x=>add('Fiber X',x.date,num(x.amount),x.paidBy));S.laundry.forEach(x=>add('Laundry',x.given,cost(x),x.paidBy));S.items.forEach(x=>add('Household items',x.date,num(x.qty)*num(x.price),x.by));return{c,p,t:Object.values(c).reduce((a,b)=>a+b,0)}}
+const bars=o=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),m=Math.max(1,...e.map(x=>x[1]));return e.map(([k,v])=>`<div class="bar"><div><span>${h(k)}</span><strong>${naira(v)}</strong></div><i style="width:${v/m*100}%"></i></div>`).join('')};
+function fill(id,a){$(id).innerHTML=[...new Map(a.filter(Boolean).map(x=>[key(x),x])).values()].map(x=>`<option value="${h(x)}">`).join('')}
+function render(){
+const e=sortD(S.electricity),l=sortD(S.laundry,'given'),r=sortD(S.laundry.filter(x=>x.returned),'returned')[0],f=sortD(S.fiber),E=e[0],L=l[0],F=f[0];
+$('last').innerHTML=[['sun','Last electricity','electricity','Record a purchase',E&&[ago(E.date),[['Bought',fmt(E.date)],['Amount',naira(E.amount)],['Units',E.units?h(E.units)+' kWh':'Not recorded'],['Paid by',h(who(E.paidBy))]]]],
+['sky','Last laundry','laundry','Record a pick-up',L&&[L.returned?'Back home':'With '+h(L.vendor||'vendor'),[['Last picked up',fmt(L.given)],['Given by',h(who(L.givenBy))],['Vendor',h(who(L.vendor))],['Items',h(clothes(L))||'Not recorded'],['Cost',naira(cost(L))],['Last dropped off',r?fmt(r.returned):'Not yet'],...(r?[['Received by',h(who(r.receivedBy))]]:[])]]],
+['coral','Last Fiber X load','fiber','Record a load',F&&[ago(F.date),[['Loaded',fmt(F.date)],['Cost',naira(F.amount)],['Paid by',h(who(F.paidBy))],['Runs out',fmt(F.expires)]]]]].map(([c,t,k,b,x])=>`<article class="pan ${c}"><h3>${t}</h3>${x?`<div class="big">${x[0]}</div>${dl(x[1])}`:'<div class="big">Nothing yet</div><p>The first entry will show here.</p>'}<button class="ed ${k==='electricity'?'':'own'}" data-act="new" data-k="${k}">${b}</button></article>`).join('');
+$('alerts').innerHTML=alerts().map(([t,v,n])=>`<li><a href="#${v}" style="color:inherit">${h(t)}</a>${n&&!S.shopping.some(s=>key(s.name)===key(n))?`<button class="ed" data-act="toshop" data-n="${h(n)}">Add to list</button>`:''}</li>`).join('')||'<li class="mute">Nothing needs you right now.</li>';
+const now=today().slice(0,7),ms=spend(now),kinds=new Set(S.items.filter(left).map(i=>key(i.name))).size;$('mini').innerHTML=`<div class="big" style="margin-top:14px">${naira(ms.t)}</div><p class="mute">spent so far, with ${plural(kinds,'kind')} of item in stock</p>`+(ms.t?bars(Object.fromEntries(Object.entries(ms.c).filter(x=>x[1]))):'');
+$('l-electricity').innerHTML=e.map(x=>rec(fmt(x.date),naira(x.amount),`${x.units?h(x.units)+' kWh, ':''}paid by ${h(who(x.paidBy))}${x.token?`<br>Token <strong>${h(x.token)}</strong>`:''}${x.note?'<br>'+h(x.note):''}`,acts('electricity',x))).join('')||none('No purchases recorded. Add the most recent one to start.');
+$('l-fiber').innerHTML=f.map(x=>rec(fmt(x.date),naira(x.amount),`Paid by ${h(who(x.paidBy))}, runs out ${fmt(x.expires)}${x.note?'<br>'+h(x.note):''}`,acts('fiber',x))).join('')||none('No loads recorded. Add the most recent one to start.');
+$('l-laundry').innerHTML=l.map(x=>rec(h(who(x.vendor)),naira(cost(x)),`<span class="${x.returned?'':'warn'}">${x.returned?'Dropped off '+fmt(x.returned)+', received by '+h(who(x.receivedBy)):'Still with vendor'}</span><br>Picked up ${fmt(x.given)}, given by ${h(who(x.givenBy))}<br>${(x.items||[]).map(i=>`${h(i.qty)} × ${h(i.name)}${num(i.price)?' at '+naira(i.price):', no separate charge'}`).join('<br>')}<br>Paid by ${h(who(x.paidBy))}${x.note?'<br>'+h(x.note):''}`,acts('laundry',x,x.returned?'':`<button class="own" data-act="back" data-k="laundry" data-id="${h(x.id)}">Mark as dropped off</button>`))).join('')||none('No laundry recorded. Add a batch when the vendor picks it up.');
+renderItems();
+$('l-shopping').innerHTML=[...S.shopping].sort((a,b)=>num(a.created)-num(b.created)).map(x=>`<li><span><strong>${h(x.name)}</strong>${x.brand?` <span class="mute">last time: ${h(x.brand)}</span>`:''}${x.by?` <span class="mute">added by ${h(x.by)}</span>`:''}</span><span class="ed own"><button data-act="bought" data-id="${h(x.id)}">Bought</button><button class="txt" data-act="del" data-k="shopping" data-id="${h(x.id)}">Remove</button></span></li>`).join('')||'<li class="mute">Nothing to buy. Items appear here when the last one is used up.</li>';
+renderSpend();
+for(const k of['people','vendors'])$('c-'+k).innerHTML=cfg[k].map(n=>`<span>${h(n)}<button class="txt ed own" data-act="rmname" data-k="${k}" data-n="${h(n)}" aria-label="Remove ${h(n)}">×</button></span>`).join('');
+if(!$('rules').contains(document.activeElement))$('rules').innerHTML=[['elecDays','Days after the last electricity purchase'],['laundryDays','Days laundry has been with a vendor'],['fiberDays','Days a Fiber X load normally lasts']].map(([k,t])=>`<li><label for="r-${k}" style="flex:1">${t}</label><input id="r-${k}" data-rule="${k}" type="number" min="1" max="365" value="${num(cfg[k])}" style="width:90px" ${edit&&!fam?'':'disabled'}></li>`).join('')+'<li class="mute">Fiber X alerts start 3 days before it runs out. Each household item has its own low level.</li>';
+fill('dl-name',[...S.items.map(i=>i.name),...S.shopping.map(i=>i.name)]);fill('dl-brand',S.items.map(i=>i.brand));fill('dl-store',S.items.map(i=>i.store));fill('dl-cloth',S.laundry.flatMap(x=>(x.items||[]).map(i=>i.name)));}
+function renderItems(){const cur=$('ffor').value,opts=[...new Set(S.items.map(i=>i.for).filter(Boolean))].sort();$('ffor').innerHTML='<option value="">For anyone</option>'+opts.map(o=>`<option ${o===cur?'selected':''}>${h(o)}</option>`).join('');
+const q=key($('q').value),m=sortD(S.items).filter(i=>(!q||key([i.name,i.brand,i.store,i.by].join(' ')).includes(q))&&(!$('ffor').value||i.for===$('ffor').value));
+const det=i=>`${h(i.brand||'No brand')}, ${naira(i.price)} each, ${naira(num(i.price)*num(i.qty))} in all<br>For ${h(who(i.for))}<br>Bought ${fmt(i.date)} by ${h(who(i.by))}${i.store?' from '+h(i.store):''}${i.usedBy&&num(i.used)?'<br>Last used by '+h(i.usedBy):''}`;
+const live=m.filter(left),u=m.filter(i=>!left(i));
+$('l-items').innerHTML=live.map(i=>`<article class="rec ${left(i)<=num(i.lowAt)?'low':''}"><h3>${h(i.name)}</h3><div class="amt">${left(i)} of ${h(i.qty)}</div><div class="lvl"><i style="width:${left(i)/num(i.qty)*100}%"></i></div><div class="det">${det(i)}</div>${acts('items',i,`<button data-act="use" data-id="${h(i.id)}">Use one</button><button data-act="finish" data-id="${h(i.id)}">Finished</button>`)}</article>`).join('')||none(S.items.length?'No items in stock match.':'The shelf is empty. Add what you have, such as bleach or handwash.');
+$('histsum').textContent='Used up ('+u.length+')';$('l-used').innerHTML=u.map(i=>rec(h(i.name),h(i.qty),det(i)+(i.usedOn?'<br>Finished '+fmt(i.usedOn):''),acts('items',i,`<button class="own" data-act="again" data-id="${h(i.id)}">Buy again</button>`))).join('')||'<p class="mute">Finished items are kept here.</p>'}
+function renderSpend(){const m=month||today().slice(0,7),x=spend(m),pr=D(m+'-01');pr.setMonth(pr.getMonth()-1);const p=spend(iso(pr).slice(0,7)).t,pn=pr.toLocaleDateString('en-GB',{month:'long'});$('mon').textContent=D(m+'-01').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+$('spend').innerHTML=`<div class="big">${naira(x.t)}</div><p class="mute">${p?`${naira(Math.abs(x.t-p))} ${x.t>=p?'more':'less'} than ${pn}`:'Nothing recorded for '+pn}</p>`+(x.t?`<div class="two"><div><h3>What it went on</h3>${bars(x.c)}</div><div><h3>Who paid</h3>${bars(x.p)}<p class="mute" style="margin-top:12px">For household items, this is who bought them.</p></div></div>`:'')}
+// forms: [field, label, type, required]
+const FORM={electricity:['electricity purchase',[['date','Date bought','date',1],['amount','Amount paid (₦)','money',1],['units','Units (kWh)','dec'],['paidBy','Paid by','people',1],['token','Token number','text'],['note','Note','text']]],
+fiber:['Fiber X load',[['date','Date loaded','date',1],['amount','Cost (₦)','money',1],['paidBy','Paid by','people',1],['expires','Runs out on','date'],['note','Note','text']]],
+laundry:['laundry',[['vendor','Laundry vendor','vendors',1],['given','Picked up on','date',1],['givenBy','Given to vendor by','people',1],['paidBy','Paid by','people'],['items','','lines'],['returned','Dropped off on (blank if not yet back)','date'],['receivedBy','Received at the house by','people'],['note','Note','text']]],
+items:['household item',[['name','Item','text',1,'dl-name'],['brand','Brand','text',0,'dl-brand'],['qty','How many bought','int',1],['price','Cost of each (₦)','money',1],['for','Purchased for','for',1],['by','Purchased by','people',1],['store','Bought from','text',0,'dl-store'],['date','Date of purchase','date',1],['used','Already used','zero'],['lowAt','Alert when this many are left','zero']]]};
+const line=(x={})=>`<div class="ln"><input data-l="name" list="dl-cloth" aria-label="Item" placeholder="Shirt" maxlength="60" value="${h(x.name)}"><input data-l="qty" type="number" min="1" step="1" aria-label="Quantity" value="${h(x.qty??1)}"><input data-l="price" type="number" min="0" step="any" aria-label="Price each in naira" placeholder="₦ each" value="${h(x.price)}"><button type="button" class="txt" data-act="rmline" aria-label="Remove line">×</button></div>`;
+function field([n,l,t,req,list],v){const r=req?'required':'',id='f-'+n;if(t==='lines')return`<div class="full"><strong>Items, quantity and price each</strong><div id="lines">${(v?.length?v:[{}]).map(line).join('')}</div><div class="head" style="margin:8px 0 0"><button type="button" data-act="addline">Add another</button><strong id="ltot"></strong></div></div>`;
+if(['people','vendors','for'].includes(t)){const o=t==='for'?['Whole house',...cfg.people]:[...cfg[t]];if(v&&!o.includes(v))o.push(v);return`<label for="${id}">${l}<select id="${id}" ${r}><option value="">Choose</option>${o.map(x=>`<option ${x===v?'selected':''}>${h(x)}</option>`).join('')}</select></label>`}
+const a=t==='date'?'type="date"':t==='text'?`type="text" maxlength="160" ${list?`list="${list}"`:''}`:`type="number" min="${t==='int'?1:0}" step="${t==='int'||t==='zero'?1:'any'}"`;return`<label for="${id}">${l}<input id="${id}" ${a} ${r} value="${h(v)}"></label>`}
+function openForm(k,id,v,extra={}){form={k,id,extra};const[t,fs]=FORM[k];$('dt').textContent=(id?'Edit ':'Add ')+t;$('err').textContent='';$('flds').innerHTML=fs.map(f=>field(f,v[f[0]])).join('');ltot();if(!$('dlg').open)$('dlg').showModal()}
+const fresh=k=>k==='laundry'?{given:today()}:k==='items'?{date:today(),qty:1,used:0,lowAt:1,for:'Whole house'}:{date:today(),...(k==='fiber'?{expires:plus(today(),cfg.fiberDays)}:{})};
+function read(){const o={};for(const[n,,t]of FORM[form.k][1]){if(t==='lines')o.items=[...$('lines').children].map(r=>Object.fromEntries([...r.querySelectorAll('[data-l]')].map(i=>[i.dataset.l,i.dataset.l==='name'?i.value.trim():i.value])));else o[n]=$('f-'+n).value.trim()}return o}
+function ltot(){if($('ltot'))$('ltot').textContent='Total '+naira(cost(read()))}
+function toast(t,u){$('tt').textContent=t;undoFn=u||null;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?9000:4000)}
+async function run(fn){if(busy||!db||!edit)return false;if(fam&&!fam.me()){const m='Choose your name at the top first.';$('dlg').open?$('err').textContent=m:toast(m);fam.ask();return false}busy=true;try{await fn();return true}catch(e){const m=e?.code==='quota_exceeded'?'Storage is full. Delete some old records.':'That did not save. Check your connection and try again.';$('dlg').open?$('err').textContent=m:toast(m);return false}finally{busy=false}}
+const body=({id,...x})=>x,get=(k,i)=>S[k].find(x=>x.id===i);
+async function use(i,n=1){const end=left(i)===n,last=end&&stock(i.name)===n,listed=S.shopping.some(s=>key(s.name)===key(i.name)),before={used:num(i.used),usedOn:i.usedOn||'',usedBy:i.usedBy||''},ref=db.doc('items/'+i.id);let s=null;
+if(await run(async()=>{await ref.update({used:num(i.used)+n,usedOn:end?today():'',usedBy:''});if(last&&!listed)s=await db.collection('shopping').add({name:i.name,brand:i.brand||'',created:Date.now()})}))toast(last?`${i.name} is finished and on the shopping list`:end?`${i.name} marked as finished`:`Used one ${i.name}`,()=>run(async()=>{await ref.update(before);if(s)await s.delete()}))}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const{act,k,id,n}=b.dataset;
+if(act==='close'){$('dlg').close();form=null}
+else if(act==='mon'){const d=D((month||today().slice(0,7))+'-01');d.setMonth(d.getMonth()+Number(b.dataset.d));month=iso(d).slice(0,7);renderSpend()}
+else if(act==='copy'){try{await navigator.clipboard.writeText(S.shopping.map(x=>'- '+x.name+(x.brand?' ('+x.brand+')':'')).join('\n'));toast('List copied')}catch{toast('Copying is blocked here')}}
+else if(!edit||(fam&&b.closest('.own')))return;
+else if(act==='new')openForm(k,null,fresh(k));
+else if(act==='edit'){const x=get(k,id);if(x)openForm(k,id,x)}
+else if(act==='back'){const x=get(k,id);if(x){openForm(k,id,{...x,returned:today()});$('f-receivedBy').focus()}}
+else if(act==='use'||act==='finish'){const x=get('items',id);if(x&&!busy)use(x,act==='finish'?left(x):1)}
+else if(act==='again'){const x=get('items',id);if(x)openForm('items',null,{...x,used:0,date:today(),by:''})}
+else if(act==='bought'){const x=get('shopping',id);if(!x)return;const p=sortD(S.items).find(i=>key(i.name)===key(x.name));openForm('items',null,{...fresh('items'),...(p?{brand:p.brand,qty:p.qty,price:p.price,for:p.for,store:p.store,lowAt:p.lowAt}:{}),name:x.name},{shop:id})}
+else if(act==='del'){const x=get(k,id);if(x&&await run(()=>db.doc(k+'/'+id).delete()))toast(k==='shopping'?'Removed from the list':'Entry deleted',()=>run(()=>db.doc(k+'/'+id).set(body(x))))}
+else if(act==='toshop'){const p=sortD(S.items).find(i=>key(i.name)===key(n));if(await run(()=>db.collection('shopping').add({name:n,brand:p?.brand||'',created:Date.now()})))toast(n+' added to the shopping list')}
+else if(act==='addline'){$('lines').insertAdjacentHTML('beforeend',line());$('lines').lastElementChild.firstElementChild.focus()}
+else if(act==='rmline'){b.parentNode.remove();if(!$('lines').children.length)$('lines').innerHTML=line();ltot()}
+else if(act==='rmname'&&cfgReady){const old=cfg[k];if(await run(()=>db.doc('settings/main').set({...cfg,[k]:old.filter(x=>x!==n)})))toast(n+' removed. Past entries keep the name.',()=>run(()=>db.doc('settings/main').set({...cfg,[k]:old})))}});
+$('undo').onclick=()=>{const u=undoFn;undoFn=null;$('toast').hidden=true;u?.()};
+$('flds').addEventListener('input',e=>{ltot();if(form?.k==='fiber'&&e.target.id==='f-date'&&e.target.value)$('f-expires').value=plus(e.target.value,cfg.fiberDays)});
+$('dlg').addEventListener('cancel',()=>form=null);
+$('f').addEventListener('submit',async e=>{e.preventDefault();if(!form)return;const{k,id,extra}=form,o=read();let er='';
+for(const[n,,t]of FORM[k][1])if(['money','dec','int','zero'].includes(t))o[n]=o[n]===''?(t==='dec'?'':0):Number(o[n]);
+if(k==='laundry'){o.items=o.items.filter(x=>x.name).map(x=>({name:x.name,qty:num(x.qty)||1,price:num(x.price)}));if(!o.items.length)er='Add at least one laundry item.';else if(o.returned&&o.returned<o.given)er='The drop-off date is before the pick-up date.';else if(o.returned&&!o.receivedBy)er='Choose who received the laundry.';else if(o.receivedBy&&!o.returned)er='Add the drop-off date.'}
+if(k==='items'){if(o.used>o.qty)er='Already used cannot be more than the number bought.';o.usedOn=o.used>=o.qty?(id&&get(k,id)?.usedOn||today()):''}
+if(k==='fiber'&&o.expires&&o.expires<o.date)er='The run-out date is before the load date.';
+$('err').textContent=er;if(er)return;o.created=id&&get(k,id)?.created||Date.now();$('save').disabled=true;
+const ok=await run(async()=>{await db.doc(k+'/'+(id||(form.nid??=db.collection(k).doc().id))).set(o);if(k==='items'&&!id&&o.used<o.qty)for(const s of S.shopping.filter(s=>s.id===extra.shop||key(s.name)===key(o.name)))await db.doc('shopping/'+s.id).delete()});$('save').disabled=false;if(ok){$('dlg').close();form=null;toast('Saved')}});
+$('shopadd').addEventListener('submit',async e=>{e.preventDefault();const n=$('shopname').value.trim();if(!n)return;if(S.shopping.some(s=>key(s.name)===key(n)))return toast(n+' is already on the list');if(await run(()=>db.collection('shopping').add({name:n,brand:'',created:Date.now()})))$('shopname').value=''});
+document.querySelectorAll('form[data-list]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const k=f.dataset.list,i=f.querySelector('input'),n=i.value.trim();if(!n||!cfgReady)return;if(cfg[k].some(x=>key(x)===key(n)))return toast(n+' is already listed');if(await run(()=>db.doc('settings/main').set({...cfg,[k]:[...cfg[k],n]})))i.value=''}));
+$('rules').addEventListener('change',async e=>{const k=e.target.dataset.rule,v=Math.round(num(e.target.value));if(k&&v>0&&cfgReady&&await run(()=>db.doc('settings/main').set({...cfg,[k]:v})))toast('Saved')});
+$('q').oninput=$('ffor').onchange=renderItems;addEventListener('hashchange',()=>{show();scrollTo(0,0)});document.addEventListener('visibilitychange',()=>document.hidden||render());
+render();show();
+async function start(d){const hot=window.claude?.hot;hot?.snapshot(()=>({q:$('q').value,shop:$('shopname').value,month,form:form&&{...form,v:read()}}));
+if(d?.q)$('q').value=d.q;if(d?.shop)$('shopname').value=d.shop;if(d?.month)month=d.month;
+let t=setTimeout(()=>{$('msg').hidden=false;$('msg').textContent='Your records can’t be reached yet. Still trying.'},10000);
+const use=window.claude?.use,[u,b]=use?await Promise.all([use('user'),use('db')]):[];db=b;
+if(!db){clearTimeout(t);$('msg').textContent='Sign in to Claude to see the house records.';return}
+edit=(await u?.isOwner())??false;document.body.classList.toggle('ro',!edit);if(!edit)$('sub').textContent+='. View only.';
+const got=(n,s)=>{if(!s.metadata?.fromCache){ready.add(n);if(ready.size===6){clearTimeout(t);$('msg').hidden=true}}render()},bad=()=>{clearTimeout(t);$('msg').hidden=false;$('msg').textContent='The connection to your records was lost. Reopen the page to continue.'};
+for(const c of COL)db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({...x.data(),id:x.id}));got(c,s)},bad);
+db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...DEF,...s.data()};if(!s.metadata?.fromCache)cfgReady=true;got('settings',s);if(d?.form&&cfgReady&&edit){const x=d.form;d=null;openForm(x.k,x.id,x.v,x.extra);if(x.nid)form.nid=x.nid}},bad)}
+const H=window.claude?.hot;H?.ready?H.ready(start):start(H?.data);
+}</script>
+<script type="module">
+const $=i=>document.getElementById(i),un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),K='house-access',ME='house-me',S=crypto.subtle,API=window.HOUSE_API||'https://api.github.com/repos/favourimiegha/house-records/contents/';
+const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),str=(v,n)=>String(v??'').slice(0,n),num=v=>Number(v)||0;
+let tok='',base=null,seen=new Map,subs=[],timer=0,meNow=ls.get(ME)||'';
+async function api(p,o={}){let r;try{r=await fetch(API+p,{cache:'no-store',...o,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}})}catch{throw{net:1}}if(!r.ok)throw{status:r.status};return r}
+async function load(){let list=[];try{list=await(await api('inbox',{headers:{}})).json()}catch(e){if(e.status!==404)throw e}
+const names=list.filter(f=>/^\d{13}-[a-z0-9]+\.json$/.test(f.name)).map(f=>f.name),miss=names.filter(n=>!seen.has(n));
+for(let i=0;i<miss.length;i+=8)await Promise.all(miss.slice(i,i+8).map(async n=>{try{seen.set(n,await(await api('inbox/'+n)).json())}catch(e){if(e.status!==404)throw e}}));
+base=await(await api('data.json')).json();for(const n of[...seen.keys()])if((base.applied||[]).includes(n))seen.delete(n);paint()}
+// Only these four kinds of change are ever accepted
+function apply(x,c,name){const id=str(c.id,80),d=c.data||{};
+if(c.op==='use'){const i=(x.items||[]).find(r=>r.id===id);if(!i)return;const q=num(i.data.qty),u=Math.min(q,Math.max(0,num(i.data.used)+Math.round(num(c.n))));i.data={...i.data,used:u,usedOn:u>=q?str(c.day,10):'',usedBy:str(c.by,40)}}
+else if(c.op==='shop'&&str(d.name,80).trim()){(x.shopping??=[]);if(!x.shopping.some(r=>r.id===id))x.shopping.push({id,data:{name:str(d.name,80),brand:str(d.brand,80),created:num(name.slice(0,13)),by:str(c.by,40)}})}
+else if(c.op==='unshop'){const r=(x.shopping||[]).find(r=>r.id===id);if(r&&r.data.by)x.shopping=x.shopping.filter(y=>y!==r)}
+else if(c.op==='power'&&/^\d{4}-\d\d-\d\d$/.test(d.date)&&num(d.amount)>0){(x.electricity??=[]);if(!x.electricity.some(r=>r.id===id))x.electricity.push({id,data:{date:d.date,amount:num(d.amount),units:d.units===''?'':num(d.units),paidBy:str(d.paidBy,40),token:str(d.token,60),note:str(d.note,160),created:num(name.slice(0,13)),by:str(c.by,40)}})}}
+let view={};function paint(){view=structuredClone(base);for(const n of[...seen.keys()].sort())try{apply(view,seen.get(n),n)}catch{}subs.forEach(f=>f());$('sub').textContent='Last checked '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});names()}
+async function send(c){c={...c,by:meNow};const rnd=[...crypto.getRandomValues(new Uint8Array(5))].map(b=>b.toString(36)).join(''),n=Date.now()+'-'+rnd+'.json',bytes=new TextEncoder().encode(JSON.stringify(c));
+const body=JSON.stringify({message:'Family change',content:btoa(String.fromCharCode(...bytes))});for(let i=0;;i++){try{await api('inbox/'+n,{method:'PUT',body});break}catch(e){if(i<4&&(e.net||e.status===409||e.status>=500)){await wait(400*(i+1)+Math.random()*500);continue}if(i&&e.status===422)break;throw e}}seen.set(n,c);paint()}
+const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},nid=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),m={fromCache:false};
+const doc=p=>{const[c,id]=p.split('/');return{id,async update(d){if(c!=='items')throw 0;const cur=view.items.find(r=>r.id===id);if(!cur)throw 0;await send({op:'use',id,n:num(d.used)-num(cur.data.used),day:day()})},async set(d){if(c!=='electricity')throw 0;await send({op:'power',id,data:d})},async delete(){if(c!=='shopping')throw 0;await send({op:'unshop',id})},onSnapshot(f){const g=()=>f({exists:!!view.settings,data:()=>view.settings,metadata:m});subs.push(g);g()}}};
+const db={doc,collection:c=>({doc:()=>doc(c+'/'+nid()),async add(d){if(c!=='shopping')throw 0;const id=nid();await send({op:'shop',id,data:d});return doc(c+'/'+id)},onSnapshot(f){const g=()=>f({docs:(view[c]||[]).map(r=>({id:r.id,data:()=>r.data,exists:true,metadata:m})),metadata:m});subs.push(g);g()}})};
+function names(){const s=$('me'),p=view.settings?.people||[];if(document.activeElement===s)return;s.replaceChildren(new Option('Choose your name',''),...p.map(n=>new Option(n,n)));if(!p.includes(meNow))meNow='';s.value=meNow}
+window.FAM={me:()=>meNow,ask(){$('dlg').close();scrollTo(0,0);$('me').focus()}};
+window.claude={use:async n=>n==='db'?db:{isOwner:async()=>true}};
+async function open(t){tok=t;await load();document.body.classList.remove('locked');window.boot();
+$('me').onchange=e=>{meNow=e.target.value;ls.set(ME,meNow);e.target.blur()};$('lockbtn').onclick=()=>{ls.set(K,null);location.reload()};
+const again=()=>{clearTimeout(timer);timer=setTimeout(async()=>{if(!document.hidden)await load().catch(e=>{$('sub').textContent=e.net?'You are offline. Showing the last records loaded.':'The records can’t be refreshed right now.'});again()},60000)};again();document.addEventListener('visibilitychange',()=>document.hidden||load().catch(()=>{}))}
+const why=e=>e?.net?'The records could not be loaded. Check your connection and try again.':e?.status===401?'Family access has expired. Ask the person who runs this page to renew it.':e?.status===404||e?.status===403?'The records could not be opened. Ask the person who runs this page to check the access key.':e?.status?'GitHub is not responding. Try again in a minute.':'That password is not right.';
+async function unlock(pw){let r;try{r=await fetch('key.json?t='+Date.now(),{cache:'no-store'})}catch{throw{net:1}}if(!r.ok)throw{status:r.status};const k=await r.json(),b=await S.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),w=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(k.salt),iterations:k.iter},b,{name:'AES-GCM',length:256},false,['decrypt']);return new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:un(k.iv)},w,un(k.key)))}
+$('lf').onsubmit=async e=>{e.preventDefault();$('open').disabled=true;$('lerr').textContent='Opening…';try{const t=await unlock($('pw').value.trim());await open(t);if($('keep').checked)ls.set(K,t)}catch(x){$('lerr').textContent=why(x)}$('open').disabled=false};
+const sv=ls.get(K);if(sv)open(sv).catch(e=>{if(e.status===401)ls.set(K,null);$('lerr').textContent=e.status===401?'Please enter the family password again.':why(e)});
+</script></body></html>
